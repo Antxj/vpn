@@ -202,8 +202,8 @@ gain one). A first install uses
 
 - **License**: GPL-3.0-or-later. The official OpenVPN MSI is redistributed
   unmodified (see `THIRD-PARTY-LICENSES.txt`).
-- **No code signing for now**: SignPath Foundation declined the application
-  (not enough reputation yet); Certum Open Source is the paid alternative.
+- **No code signing for now**: possible options are the SignPath Foundation
+  (free for open source) and Certum Open Source (paid).
   The updater already requires the same publisher once the running
   executable is signed — choose one certificate and keep it. Until then,
   authenticity comes from the SHA-256 and the build provenance attestation.

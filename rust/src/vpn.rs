@@ -22,7 +22,7 @@ const MAX_AUTH_FAILURES: u32 = 3;
 
 /// Prefix of the line the Linux helper writes to the OpenVPN log about the
 /// VPN's DNS (platform/linux/dns.rs): "vpn-dns: applied resolver=...
-/// servers=10.0.0.45,10.0.0.46 domains=example.org".
+/// servers=10.8.0.1,10.8.0.2 domains=example.org".
 pub const DNS_LOG_PREFIX: &str = "vpn-dns:";
 
 /// The last `vpn-dns:` line of the OpenVPN log, as a message for the app's
@@ -306,7 +306,7 @@ fn erros_do_log(log: &str) -> Vec<String> {
 
 /// Log line of a ">STATE:" event (fields after the prefix, split by commas).
 /// CONNECTED also shows the IP received and the server: "State: CONNECTED -
-/// IP 10.8.0.6 - server 200.0.0.1:1194".
+/// IP 10.8.0.6 - server 203.0.113.10:1194".
 fn texto_do_estado(partes: &[&str]) -> String {
     let estado = partes.get(1).copied().unwrap_or("");
     let campo = |i: usize| partes.get(i).copied().filter(|v| !v.is_empty());
@@ -885,33 +885,33 @@ mod tests {
     #[test]
     fn dns_report_from_the_log() {
         let log = "2026-10-30 Initialization Sequence Completed
-                   vpn-dns: applied resolver=systemd-resolved servers=10.0.0.45,10.0.0.46 domains=example.org
+                   vpn-dns: applied resolver=systemd-resolved servers=10.8.0.1,10.8.0.2 domains=example.org
 ";
         assert!(dns_report(log)
             .unwrap()
-            .ends_with(": 10.0.0.45, 10.0.0.46 (example.org)"));
+            .ends_with(": 10.8.0.1, 10.8.0.2 (example.org)"));
         assert!(
-            dns_report("vpn-dns: applied resolver=resolvconf servers=10.0.0.45 domains=-")
+            dns_report("vpn-dns: applied resolver=resolvconf servers=10.8.0.1 domains=-")
                 .unwrap()
-                .ends_with(": 10.0.0.45")
+                .ends_with(": 10.8.0.1")
         );
         assert!(dns_report("vpn-dns: none").unwrap().contains("DNS"));
         assert!(dns_report(
-            "vpn-dns: failed resolver=systemd-resolved servers=10.0.0.45 domains=- error=Link not found"
+            "vpn-dns: failed resolver=systemd-resolved servers=10.8.0.1 domains=- error=Link not found"
         )
         .unwrap()
-        .ends_with("(10.0.0.45): Link not found"));
+        .ends_with("(10.8.0.1): Link not found"));
         assert_eq!(dns_report("OpenVPN 2.7.8 Windows"), None);
         assert_eq!(dns_report("vpn-dns: something-new"), None);
     }
 
     #[test]
     fn estado_conectado_mostra_ip_e_servidor() {
-        let linha = "1791413018,CONNECTED,SUCCESS,192.168.200.2,200.130.0.172,1194,,,";
+        let linha = "1791413018,CONNECTED,SUCCESS,10.8.0.6,203.0.113.10,1194,,,";
         let partes: Vec<&str> = linha.split(',').collect();
         assert_eq!(
             texto_do_estado(&partes),
-            "Estado: CONNECTED  -  IP 192.168.200.2  -  servidor 200.130.0.172:1194"
+            "Estado: CONNECTED  -  IP 10.8.0.6  -  servidor 203.0.113.10:1194"
         );
         let partes: Vec<&str> = "1791413018,WAIT,,,,,,".split(',').collect();
         assert_eq!(texto_do_estado(&partes), "Estado: WAIT");

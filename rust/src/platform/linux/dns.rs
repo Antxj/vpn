@@ -8,7 +8,7 @@
 //! The helper starts openvpn with `--up "<HELPER> --vpn-dns up"` and
 //! `--down "<HELPER> --vpn-dns down"`. OpenVPN (2.5, 2.6 and 2.7 alike) then
 //! runs this hook as root with the tunnel device as first argument and the
-//! pushed options in `foreign_option_<n>` ("dhcp-option DNS 10.0.0.45",
+//! pushed options in `foreign_option_<n>` ("dhcp-option DNS 10.8.0.1",
 //! "dhcp-option DOMAIN example.org"). It applies them to the tunnel through
 //! systemd-resolved (Ubuntu, Mint, Fedora...) or resolvconf, and prints one
 //! `vpn-dns:` line that the app shows in its log (vpn.rs).
@@ -258,8 +258,8 @@ mod tests {
     #[test]
     fn reads_the_pushed_dns() {
         let dns = from_foreign_options(vars(&[
-            ("foreign_option_2", "dhcp-option DNS 10.0.0.46"),
-            ("foreign_option_1", "dhcp-option DNS 10.0.0.45"),
+            ("foreign_option_2", "dhcp-option DNS 10.8.0.2"),
+            ("foreign_option_1", "dhcp-option DNS 10.8.0.1"),
             ("foreign_option_3", "dhcp-option DOMAIN Example.org."),
             ("foreign_option_4", "dhcp-option DNS6 fd00::53"),
             (
@@ -271,7 +271,7 @@ mod tests {
         ]));
         assert_eq!(
             dns.servers,
-            ["10.0.0.45", "10.0.0.46", "fd00::53"]
+            ["10.8.0.1", "10.8.0.2", "fd00::53"]
                 .map(|s| s.parse::<IpAddr>().unwrap())
                 .to_vec()
         );
