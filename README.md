@@ -13,8 +13,10 @@ App for Windows, [Linux](#linux) and [macOS](#macos) that connects to one or
 open the phone app for every connection. If a connection drops, it
 reconnects by itself with a fresh token.
 
-Written in **Rust**: a single ~12 MB native executable that already ships the
-official OpenVPN installer — nothing needs to be installed beforehand.
+Written in **Rust**: a single native file per system, with no installer. On
+Windows, the ~12 MB `VPN.exe` already ships the official OpenVPN installer;
+on macOS, OpenVPN comes inside the app; on Linux, the app uses the
+distribution's OpenVPN.
 
 The interface is available in English and Brazilian Portuguese, following
 the system language (it can be set under **Settings** ⚙ › Language).
@@ -37,7 +39,7 @@ seconds — as soon as OpenVPN is found, the notice goes away):
 
 Each account has a name, an `.ovpn` file, a username and an authentication
 method. When an account's toggle is switched on, the app starts a dedicated
-`openvpn.exe` for it with the management interface enabled (`--management` +
+OpenVPN process for it with the management interface enabled (`--management` +
 `--management-query-passwords`) and answers every username/password prompt
 with the account's password. When the account uses a token, it is generated
 (TOTP, RFC 6238) **on every** authentication prompt — so the initial
@@ -53,7 +55,7 @@ without user intervention.
   computer name are hidden; one account's tab also brings the end of
   OpenVPN's own log
 - **Drop notifications**: when a connection that was up stays down for 15
-  seconds, a Windows notification says so, and another one when it is back
+  seconds, a system notification says so, and another one when it is back
   (can be turned off under **Settings** ⚙ › Notifications; respects "do not
   disturb")
 - **Four authentication methods** per account: token (Google
@@ -107,6 +109,12 @@ without user intervention.
   mode, installing only the core, the service and the TAP-Windows6 driver —
   deliberately **without** the OpenVPN GUI, which would add a second VPN icon
   to the tray
+- **OpenVPN version check**: on Windows, when the installed OpenVPN is older
+  than the one inside the app, a notice offers **Update**, which upgrades it with the
+  same official installer while keeping the components already installed
+  (the OpenVPN connections of the computer drop for about a minute, so the
+  app asks first). On Linux, OpenVPN older than 2.6 gets a notice with
+  [how to update it](#updating-openvpn-on-linux)
 - Accounts (username, seed and password) are stored encrypted with **DPAPI**
   (bound to the Windows account that saved them)
 - **Account backup**: **Settings** ⚙ › Account backup exports every account,
@@ -122,14 +130,17 @@ without user intervention.
 - The original `.ovpn` files are used without any modification
 - **Unobtrusive updates**: every 6 hours the app checks this repository's
   [Releases](../../releases); when there is a new version, a link appears at
-  the top of the window, an item in the tray menu and a Windows notification
+  the top of the window, an item in the tray menu and a system notification
   (clicking it opens the update). "Update now"
   downloads, verifies and replaces the executable, reopens the
   app and reconnects the VPNs that were on (details in [Updates](#updates))
 
 ## Requirements
 
-- **Windows 10 or 11**
+Windows is described here; Linux and macOS have sections of their own
+([Linux](#linux), [macOS](#macos)).
+
+- **Windows 10 or 11** (64-bit)
 - The `.ovpn` configuration file of each VPN
 - For token accounts: the seed (the base32 key from the Google Authenticator
   enrollment — or the QR code itself)
@@ -162,10 +173,15 @@ click **More info** › **Run anyway**.
 
 - An x86_64 desktop with GTK 3 — Ubuntu 22.04+, Debian 12+, Fedora 36+,
   Linux Mint, Pop!_OS and others
-- OpenVPN 2.6+ from your distribution: `sudo apt install openvpn`
-  (Fedora: `sudo dnf install openvpn`)
-- A tray area — built in on Ubuntu, KDE, Xfce, Cinnamon and MATE; on GNOME,
-  the *AppIndicator* extension
+- OpenVPN from your distribution: `sudo apt install openvpn`
+  (Fedora: `sudo dnf install openvpn`). Version 2.6 or later is recommended:
+  Ubuntu 22.04 and Linux Mint 21 still ship 2.5, which works but is no longer
+  maintained — see [Updating OpenVPN on Linux](#updating-openvpn-on-linux)
+- For the tray icon: a tray area — built in on Ubuntu, KDE, Xfce, Cinnamon
+  and MATE; on GNOME, the *AppIndicator* extension — and the AppIndicator
+  library (`libayatana-appindicator3-1`, or `libappindicator-gtk3` on
+  Fedora), present on most desktops. Without it the app still works, with no
+  tray icon: closing the window only minimizes it
 
 **Install**
 
@@ -183,6 +199,10 @@ accounts are encrypted with a key kept in your desktop keyring.
 **Internal names** — the DNS servers and domains the VPN sends are applied
 automatically (through systemd-resolved, or resolvconf), so internal names
 resolve to their internal addresses while connected, exactly as on Windows.
+They are set only on that VPN's own network interface and removed when it
+disconnects, so several connections never overwrite each other's DNS and
+names of the local network keep working. Each connection's log shows a
+"VPN DNS applied" line with what was set.
 
 Everything else works as on Windows: several connections at once, automatic
 token, tray icon, notifications, start with the system, backup and updates.
@@ -209,8 +229,9 @@ sudo apt update && sudo apt install openvpn
 Fedora and other distributions already ship a current OpenVPN: just keep
 the system up to date.
 
-**Uninstall**: exit the app from the tray, delete the downloaded file and
-`~/.config/vpn`, then remove the authorization:
+**Uninstall**: turn off **Start with the system** (**Settings** ⚙) or
+delete `~/.config/autostart/vpn.desktop`, exit the app from the tray, delete
+the downloaded file and `~/.config/vpn`, then remove the authorization:
 
 ```bash
 sudo rm -f /usr/local/libexec/vpn-openvpn-helper /usr/share/polkit-1/actions/io.github.antxj.vpn.policy /etc/polkit-1/rules.d/49-vpn-openvpn.rules /etc/polkit-1/localauthority/50-local.d/49-vpn-openvpn.pkla
@@ -256,14 +277,18 @@ sudo rm -f /Library/PrivilegedHelperTools/io.github.antxj.vpn.helper /Library/Pr
 
 ## For developers
 
+How releases are made, how the pinned components (OpenVPN, OpenSSL…) are
+updated and the project's conventions are in [MAINTAINING.md](MAINTAINING.md).
+
 Requirements: [Rust](https://rustup.rs) (toolchain
-`stable-x86_64-pc-windows-gnu`) and MinGW-w64 ([WinLibs](https://winlibs.com))
-on the PATH — or the MSVC toolchain with Visual Studio Build Tools.
+`stable-x86_64-pc-windows-gnu`, the same as the release workflow) and
+MinGW-w64 ([WinLibs](https://winlibs.com)) on the PATH — or the MSVC
+toolchain with Visual Studio Build Tools.
 
 ```powershell
 cd rust
-cargo test               # TOTP, accounts, state, adapters, QR, MSI, updates, routes, language
-cargo test -- --ignored rota_direta   # creates and removes a real route (needs admin)
+cargo test               # TOTP, accounts, state, adapters, QR, MSI, updates, routes, language, DNS
+cargo test -- --ignored servico_real   # starts a real openvpn.exe through the OpenVPN service
 .\build-release.ps1      # downloads and verifies the MSI, tests and builds the release (~12 MB)
 ```
 
@@ -351,6 +376,8 @@ Useful variables for development and testing:
 | `VPN_RENDERER` | forces `opengl` or `dx12` to draw the window |
 | `VPN_SEM_CHAVEIRO` | Linux and macOS: keeps the accounts key in a file instead of the keyring/Keychain (tests and CI) |
 | `VPN_UPDATE_URL` | queries another address instead of the GitHub API (update tests) |
+| `VPN_TEST_IP`, `VPN_TEST_FULL` | `cargo test -- --ignored vpn_real`: classifies a VPN that is really connected (adapter IP, `yes`/`no` for full tunnel) |
+| `VPN_EXEMPLO_JSON` | `cargo test -- --ignored grava_contas_de_exemplo`: saves the sample accounts of a JSON file, encrypted, for screenshots |
 | `APPDATA` | redirect to a test folder so the real accounts are not touched (Linux: `XDG_CONFIG_HOME`) |
 
 ## Updates
@@ -370,13 +397,15 @@ the tray menu). The window below only opens when the user clicks it:
 
 When the user clicks **Update now**:
 
-1. the release's `VPN.exe` is downloaded and only accepted if it has exactly
-   the SHA-256 that GitHub publishes for the asset;
+1. the release's file for that system (`VPN.exe`, `VPN-linux-x86_64` or
+   `VPN-macos.zip`) is downloaded and only accepted if it has exactly the
+   SHA-256 that GitHub publishes for the asset;
 2. if the running executable is digitally signed, the new one must have a
    valid signature **from the same publisher** — from the first signed
    version on, no unsigned version is ever installed;
-3. the current executable is renamed to `VPN.exe.antigo` (deleted on the
-   next start) and the new one takes its place;
+3. the current executable is renamed with the `.antigo` suffix (deleted on
+   the next start) and the new one takes its place (on macOS, inside
+   `VPN.app`, which is then signed again ad hoc);
 4. the app disconnects the VPNs and closes; the new version opens by itself
    and reconnects the accounts that were connected.
 
@@ -434,12 +463,14 @@ takes over DNS. If that happens, please open an issue.
 
 ## Security
 
-- Seeds and passwords are **never** stored in plain text: only encrypted via
-  DPAPI in `%APPDATA%\VPN\contas.dat`
+- Seeds and passwords are **never** stored in plain text: only encrypted in
+  `contas.dat` — on Windows with DPAPI in `%APPDATA%\VPN`; on Linux in
+  `~/.config/vpn` and on macOS in `~/Library/Application Support/VPN`, with
+  a key kept in the desktop keyring or the Keychain
 - No password/token is written to a file — the password is sent to OpenVPN
   through the management interface, which listens only on `127.0.0.1`
-- Each OpenVPN connection log is kept in `%APPDATA%\VPN\logs\` (useful for
-  support); at the usual log levels (`verb` up to 4) OpenVPN does not log
+- Each OpenVPN connection log is kept in the `logs` folder next to
+  `contas.dat` (useful for support); at the usual log levels (`verb` up to 4) OpenVPN does not log
   passwords or tokens
 - User interface startup failures are logged in
   `%APPDATA%\VPN\startup-error.log`; the log only contains technical details
@@ -465,7 +496,8 @@ Accounts, passwords and seeds stay on the computer only, encrypted (see
 
 ## Uninstalling
 
-The app has no installer. If **Start with Windows** is on, turn it off first
+On Windows (Linux and macOS: see their sections above). The app has no
+installer. If **Start with Windows** is on, turn it off first
 (**Settings** ⚙), so Windows does not keep an entry pointing to a deleted
 file. Then exit the app (tray › **Exit**) and delete `VPN.exe`. To
 also remove the saved accounts and logs, delete the `%APPDATA%\VPN` folder.

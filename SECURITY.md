@@ -12,8 +12,8 @@ Please **do not** open a public issue for security problems. Report them
 privately through GitHub instead: open the repository's **Security** tab and
 click **Report a vulnerability**.
 
-Include what you found, how to reproduce it and the app version
-(shown under **Accounts**, at the bottom of the screen). You will get an answer
+Include what you found, how to reproduce it, your system and the app version
+(shown under **Settings** ⚙ › Updates). You will get an answer
 as soon as possible, and the fix will be credited to you in the release notes
 if you wish.
 
@@ -31,8 +31,9 @@ Of particular interest:
 - the update mechanism (download, SHA-256 and signature checks, executable
   replacement);
 - the OpenVPN management interface, which listens only on `127.0.0.1`;
-- the use of the OpenVPN interactive service (options passed to it) and the
-  elevated helper that authorizes a Windows account (`--authorize-openvpn-user`);
+- the use of the OpenVPN interactive service (options passed to it), the
+  elevated helper that authorizes a Windows account (`--authorize-openvpn-user`)
+  and the elevated run of the embedded OpenVPN installer (install and update);
 - on Linux, the root helper run through pkexec
   (`/usr/local/libexec/vpn-openvpn-helper --openvpn-helper`): the options and
   `.ovpn` directives it accepts, the polkit rule installed by the one-time
